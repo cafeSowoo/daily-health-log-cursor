@@ -1,0 +1,13 @@
+[build]
+  publish = "."
+  command = """
+cat > env.js <<EOF
+window.CURSOR_HEALTH_CONFIG = {
+  supabaseUrl: "${SUPABASE_URL}",
+  supabaseAnonKey: "${SUPABASE_ANON_KEY}",
+  siteUrl: "${SITE_URL:-https://daily-health-log-cursor.netlify.app/}",
+  ownerEmail: "${OWNER_EMAIL:-harminis@gmail.com}",
+  allowRemoteWrites: true
+};
+EOF
+"""

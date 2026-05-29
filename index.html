@@ -1,0 +1,1365 @@
+<!doctype html>
+<html class="light" lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#a0785a">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="오늘의 기록">
+  <title>오늘의 기록</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <script src="https://cdn.tailwindcss.com?plugins=forms"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet">
+  <script src="env.js?v=cursor-20260529"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            primary: "#a0785a",
+            "primary-hover": "#b8896e",
+            "primary-soft": "rgba(160, 120, 90, 0.10)",
+            surface: "#f7f5f2",
+            muted: "#86868b",
+            text: "#1d1d1f"
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    :root {
+      --app-accent: #a0785a;
+      --app-accent-hover: #b8896e;
+      --app-accent-soft: rgba(160, 120, 90, 0.10);
+      --app-card: #ffffff;
+      --app-border: rgba(0, 0, 0, 0.06);
+      --app-muted: #86868b;
+      --app-fill: #f7f5f2;
+      --app-text: #1d1d1f;
+    }
+    * { box-sizing: border-box; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+      color: var(--app-text);
+      background: var(--app-fill);
+      letter-spacing: -0.011em;
+      overflow-x: hidden;
+    }
+    .material-symbols-outlined {
+      font-variation-settings: "FILL" 0, "wght" 400, "GRAD" 0, "opsz" 24;
+      font-size: 22px;
+      line-height: 1;
+    }
+    .icon-fill { font-variation-settings: "FILL" 1, "wght" 500, "GRAD" 0, "opsz" 24; }
+    .view {
+      display: none;
+      opacity: 0;
+      transform: translateY(12px);
+      transition: opacity 0.35s ease, transform 0.35s ease;
+    }
+    .view.active { display: block; }
+    .view.active-animate { opacity: 1; transform: translateY(0); }
+    .nav-item.active { color: var(--app-accent) !important; font-weight: 700; }
+    .nav-item.active .material-symbols-outlined {
+      color: var(--app-accent) !important;
+      font-variation-settings: "FILL" 1, "wght" 600, "GRAD" 0, "opsz" 24;
+    }
+    #navIndicator {
+      pointer-events: none;
+      box-shadow: 0 2px 8px rgba(160, 120, 90, 0.08);
+      border: 1px solid rgba(160, 120, 90, 0.12);
+    }
+    .app-page-title {
+      font-size: 2rem;
+      font-weight: 600;
+      letter-spacing: -0.03em;
+      line-height: 1.15;
+    }
+    .app-page-subtitle { margin-top: 0.25rem; font-size: 0.9375rem; color: var(--app-muted); }
+    .app-card {
+      border-radius: 1.25rem;
+      background: var(--app-card);
+      border: 1px solid var(--app-border);
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+    }
+    .app-list-card {
+      border-radius: 0.875rem;
+      border: 1px solid var(--app-border);
+      background: #fff;
+      transition: background 0.2s ease;
+    }
+    .app-list-card:hover { background: #faf9f7; }
+    .app-icon-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 2rem;
+      height: 2rem;
+      border-radius: 9999px;
+      border: none;
+      background: var(--app-fill);
+      color: var(--app-text);
+    }
+    .app-icon-btn.is-primary { background: var(--app-accent); color: #fff; }
+    .app-icon-btn.is-primary:hover { background: var(--app-accent-hover); }
+    .btn-primary {
+      border-radius: 9999px;
+      background: var(--app-accent);
+      color: #fff;
+      font-weight: 600;
+      transition: background 0.2s ease;
+    }
+    .btn-primary:hover { background: var(--app-accent-hover); }
+    .btn-outline {
+      border-radius: 9999px;
+      border: 1px solid var(--app-border);
+      background: #fff;
+      color: var(--app-text);
+      font-weight: 600;
+    }
+    .auth-control {
+      border: 1px solid var(--app-border);
+      background: rgba(255, 255, 255, 0.82);
+      color: var(--app-text);
+    }
+    .auth-control.is-signed-in {
+      border-color: rgba(160, 120, 90, 0.2);
+      background: var(--app-accent-soft);
+      color: var(--app-accent);
+    }
+    .calendar-day {
+      min-height: 3.25rem;
+      border-radius: 0.75rem;
+      border: 1px solid transparent;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+    .calendar-day.is-today { border-color: rgba(160, 120, 90, 0.35); background: var(--app-accent-soft); }
+    .calendar-day.is-selected { border-color: var(--app-accent); background: rgba(160, 120, 90, 0.14); }
+    .calendar-day.is-other-month { opacity: 0.35; }
+    .record-dot { width: 6px; height: 6px; border-radius: 9999px; }
+    .sheet-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 80;
+      background: rgba(0, 0, 0, 0.35);
+      display: none;
+    }
+    .sheet-overlay.active { display: block; }
+    .sheet-panel {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 90;
+      max-height: 92vh;
+      overflow-y: auto;
+      border-radius: 1.25rem 1.25rem 0 0;
+      background: #fff;
+      transform: translateY(100%);
+      transition: transform 0.32s cubic-bezier(0.25, 0.8, 0.25, 1);
+    }
+    .sheet-overlay.active .sheet-panel { transform: translateY(0); }
+    @media (min-width: 768px) {
+      .sheet-panel {
+        left: 50%;
+        right: auto;
+        bottom: auto;
+        top: 50%;
+        width: min(480px, calc(100vw - 2rem));
+        max-height: 85vh;
+        border-radius: 1.25rem;
+        transform: translate(-50%, calc(-50% + 24px));
+        opacity: 0;
+      }
+      .sheet-overlay.active .sheet-panel {
+        transform: translate(-50%, -50%);
+        opacity: 1;
+      }
+    }
+    .type-chip {
+      border: 1px solid var(--app-border);
+      border-radius: 1rem;
+      background: #fff;
+      padding: 1rem;
+      text-align: left;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+    .type-chip:hover { border-color: rgba(160, 120, 90, 0.35); background: #faf8f5; }
+    .login-wall {
+      border: 1px dashed rgba(160, 120, 90, 0.35);
+      border-radius: 1.25rem;
+      background: rgba(255, 255, 255, 0.7);
+      padding: 3rem 1.5rem;
+      text-align: center;
+    }
+    #selectedDatePanel {
+      opacity: 0;
+      transform: translateY(12px);
+      transition: opacity 0.35s ease, transform 0.35s ease;
+    }
+    #selectedDatePanel.active-animate { opacity: 1; transform: translateY(0); }
+    @media (max-width: 767px) {
+      #selectedDatePanel {
+        position: absolute;
+        top: 72px;
+        left: 0;
+        right: 0;
+        bottom: 8px;
+        z-index: 30;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+        box-shadow: 0 18px 48px rgba(0, 0, 0, 0.14);
+      }
+      body.selected-date-active { overflow: hidden; }
+    }
+    .stat-card {
+      border-radius: 1rem;
+      border: 1px solid var(--app-border);
+      background: linear-gradient(180deg, rgba(160, 120, 90, 0.06) 0%, #fff 100%);
+      padding: 1.25rem;
+    }
+    input, select, textarea {
+      border-radius: 0.75rem !important;
+      border-color: var(--app-border) !important;
+    }
+    input:focus, select:focus, textarea:focus {
+      border-color: rgba(160, 120, 90, 0.45) !important;
+      ring-color: rgba(160, 120, 90, 0.25) !important;
+    }
+    body.dev-bypass-active main { padding-top: 6.75rem; }
+    @media (min-width: 768px) {
+      body.dev-bypass-active main { padding-top: 7.5rem; }
+    }
+  </style>
+</head>
+<body class="min-h-screen antialiased">
+  <nav id="sideNav" class="fixed left-0 top-0 z-50 hidden h-screen w-64 flex-col gap-3 bg-[rgba(251,249,246,0.82)] backdrop-blur-xl py-6 md:flex">
+    <div class="px-5">
+      <button type="button" class="brand-home flex w-full items-center gap-3 text-left" aria-label="Home">
+        <div class="flex h-12 w-12 items-center justify-center rounded-2xl bg-[var(--app-accent-soft)] text-primary">
+          <span class="material-symbols-outlined icon-fill text-primary">favorite</span>
+        </div>
+        <div>
+          <div class="text-lg font-semibold tracking-tight">오늘의 기록</div>
+          <p class="text-sm text-[var(--app-muted)]">Daily Health Log</p>
+        </div>
+      </button>
+    </div>
+    <div class="nav-container relative flex flex-1 flex-col gap-1 px-2">
+      <div id="navIndicator" class="absolute left-2.5 h-12 w-[calc(100%-20px)] rounded-lg bg-[var(--app-accent-soft)] transition-all duration-300"></div>
+      <button class="nav-item active mx-2.5 flex items-center gap-3 rounded-lg px-4 py-3.5 text-left text-[var(--app-muted)]" data-view="dashboard">
+        <span class="material-symbols-outlined">dashboard</span>Home
+      </button>
+      <button class="nav-item mx-2.5 flex items-center gap-3 rounded-lg px-4 py-3.5 text-left text-[var(--app-muted)]" data-view="records">
+        <span class="material-symbols-outlined">calendar_today</span>Records
+      </button>
+      <button class="nav-item mx-2.5 flex items-center gap-3 rounded-lg px-4 py-3.5 text-left text-[var(--app-muted)]" data-view="stats">
+        <span class="material-symbols-outlined">monitoring</span>Stats
+      </button>
+      <button class="nav-item mx-2.5 flex items-center gap-3 rounded-lg px-4 py-3.5 text-left text-[var(--app-muted)]" data-view="profile">
+        <span class="material-symbols-outlined">person</span>Profile
+      </button>
+    </div>
+    <div class="px-5">
+      <button class="btn-primary w-full py-3.5" type="button" id="sideAddBtn">기록 추가</button>
+    </div>
+  </nav>
+
+  <header class="fixed left-0 right-0 top-0 z-[70] flex h-14 items-center justify-between bg-[rgba(251,249,246,0.82)] px-4 backdrop-blur-xl md:left-64 md:h-16 md:px-12">
+    <button type="button" class="brand-home flex items-center gap-2 md:hidden" aria-label="Home">
+      <div class="flex h-8 w-8 items-center justify-center rounded-xl bg-[var(--app-accent-soft)]">
+        <span class="material-symbols-outlined icon-fill text-[18px] text-primary">favorite</span>
+      </div>
+      <span class="font-semibold">오늘의 기록</span>
+    </button>
+    <div class="hidden md:block text-sm text-[var(--app-muted)]">개인 건강 활동 기록</div>
+    <div class="flex items-center gap-2">
+      <button id="authButton" class="auth-control inline-flex h-10 items-center justify-center rounded-full px-3 text-sm font-semibold" type="button">
+        <span class="material-symbols-outlined text-[18px]" data-auth-icon>login</span>
+        <span class="ml-1 hidden sm:inline" data-auth-label>로그인</span>
+      </button>
+      <div id="headerAvatar" class="hidden h-10 w-10 items-center justify-center overflow-hidden rounded-full bg-primary text-sm font-bold text-white"></div>
+    </div>
+  </header>
+
+  <div id="devBypassBanner" class="fixed left-0 right-0 top-14 z-[69] hidden border-b border-amber-200 bg-amber-50 px-4 py-2 text-center text-xs font-medium text-amber-900 md:left-64 md:top-16">
+    로컬 dev 모드: 로그인 없이 localStorage로 기록을 확인할 수 있습니다. (<code>devBypassAuth: true</code>)
+  </div>
+
+  <nav id="bottomNav" class="fixed bottom-0 left-0 right-0 z-[70] flex border-t border-[var(--app-border)] bg-[rgba(251,249,246,0.92)] px-2 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl md:hidden">
+    <button class="nav-item active flex flex-1 flex-col items-center gap-1 py-2 text-[11px] text-[var(--app-muted)]" data-view="dashboard">
+      <span class="material-symbols-outlined text-[22px]">dashboard</span>Home
+    </button>
+    <button class="nav-item flex flex-1 flex-col items-center gap-1 py-2 text-[11px] text-[var(--app-muted)]" data-view="records">
+      <span class="material-symbols-outlined text-[22px]">calendar_today</span>Records
+    </button>
+    <button class="nav-item flex flex-1 flex-col items-center gap-1 py-2 text-[11px] text-[var(--app-muted)]" data-view="stats">
+      <span class="material-symbols-outlined text-[22px]">monitoring</span>Stats
+    </button>
+    <button class="nav-item flex flex-1 flex-col items-center gap-1 py-2 text-[11px] text-[var(--app-muted)]" data-view="profile">
+      <span class="material-symbols-outlined text-[22px]">person</span>Profile
+    </button>
+  </nav>
+
+  <main class="min-h-screen px-4 pb-24 pt-20 md:ml-64 md:px-12 md:pt-24">
+    <section id="dashboard" class="view active active-animate">
+      <h2 class="app-page-title">Home</h2>
+      <p class="app-page-subtitle">캘린더와 선택한 날짜의 기록 요약</p>
+      <div id="dashboardContent" class="mt-5 space-y-5"></div>
+    </section>
+
+    <section id="records" class="view">
+      <h2 class="app-page-title">Records</h2>
+      <p class="app-page-subtitle">날짜별 건강 기록</p>
+      <div id="recordsContent" class="mt-5"></div>
+    </section>
+
+    <section id="stats" class="view">
+      <h2 class="app-page-title">Stats</h2>
+      <p class="app-page-subtitle">운동·독서·우울감·음주 통계</p>
+      <div id="statsContent" class="mt-5"></div>
+    </section>
+
+    <section id="profile" class="view">
+      <h2 class="app-page-title">Profile</h2>
+      <p class="app-page-subtitle">계정 및 기본 설정</p>
+      <div id="profileContent" class="mt-5"></div>
+    </section>
+
+    <section id="detail" class="view">
+      <div class="mb-4 flex items-center gap-2">
+        <button type="button" class="app-icon-btn" id="detailBackBtn" aria-label="뒤로">
+          <span class="material-symbols-outlined text-[18px]">arrow_back</span>
+        </button>
+        <h2 class="text-xl font-semibold">기록 상세</h2>
+      </div>
+      <div id="detailContent"></div>
+    </section>
+  </main>
+
+  <div id="typePickerSheet" class="sheet-overlay">
+    <div class="sheet-panel p-5 md:p-6">
+      <div class="mb-4 flex items-center justify-between">
+        <h3 class="text-lg font-semibold">기록 유형 선택</h3>
+        <button type="button" class="app-icon-btn" data-close-sheet aria-label="닫기">
+          <span class="material-symbols-outlined text-[18px]">close</span>
+        </button>
+      </div>
+      <div class="grid gap-3 sm:grid-cols-2" id="typePickerGrid"></div>
+    </div>
+  </div>
+
+  <div id="recordFormSheet" class="sheet-overlay">
+    <div class="sheet-panel p-5 md:p-6">
+      <div class="mb-4 flex items-center justify-between">
+        <h3 class="text-lg font-semibold" id="recordFormTitle">기록 추가</h3>
+        <button type="button" class="app-icon-btn" data-close-sheet aria-label="닫기">
+          <span class="material-symbols-outlined text-[18px]">close</span>
+        </button>
+      </div>
+      <form id="recordForm" class="space-y-4">
+        <input type="hidden" name="id">
+        <input type="hidden" name="recordType">
+        <label class="block">
+          <span class="mb-1 block text-sm font-medium text-[var(--app-muted)]">날짜</span>
+          <input class="w-full" type="date" name="recordDate" required>
+        </label>
+        <div id="recordFormFields" class="space-y-4"></div>
+        <div class="flex gap-2 pt-2">
+          <button class="btn-primary flex-1 py-3" type="submit">저장</button>
+          <button class="btn-outline px-5 py-3" type="button" data-close-sheet>취소</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    const LOCAL_RECORDS_KEY = "cursor.localRecords";
+    const CONFIG = window.CURSOR_HEALTH_CONFIG || {};
+    const OWNER_EMAIL = (CONFIG.ownerEmail || "harminis@gmail.com").toLowerCase();
+    const ALLOW_REMOTE_WRITES = CONFIG.allowRemoteWrites !== false;
+    const DEV_BYPASS_AUTH = CONFIG.devBypassAuth === true;
+    const TABLE_NAME = "cursor_records";
+
+    const RECORD_TYPES = {
+      exercise: { label: "운동", icon: "fitness_center", color: "#c4865a" },
+      meal: { label: "식사", icon: "restaurant", color: "#d4a574" },
+      alcohol: { label: "음주", icon: "local_bar", color: "#b8886a" },
+      mood: { label: "우울감", icon: "sentiment_dissatisfied", color: "#9a7b6a" },
+      reading: { label: "독서", icon: "menu_book", color: "#a8927a" }
+    };
+
+    const supabaseClient = CONFIG.supabaseUrl && CONFIG.supabaseAnonKey && window.supabase
+      ? window.supabase.createClient(CONFIG.supabaseUrl, CONFIG.supabaseAnonKey)
+      : null;
+
+    const todayIso = todayIsoLocal();
+    const state = {
+      selectedDate: todayIso,
+      currentMonth: todayIso.slice(0, 7),
+      selectedRecordId: "",
+      detailReturnTo: "records",
+      recordsWindow: "month"
+    };
+    const authState = { session: null, user: null, initialized: false };
+    let records = [];
+    let recordsByDate = {};
+
+    function todayIsoLocal() {
+      const now = new Date();
+      return [now.getFullYear(), String(now.getMonth() + 1).padStart(2, "0"), String(now.getDate()).padStart(2, "0")].join("-");
+    }
+
+    function userEmail() {
+      return (authState.user?.email || "").toLowerCase();
+    }
+
+    function isOwnerSignedIn() {
+      return Boolean(authState.user && userEmail() === OWNER_EMAIL);
+    }
+
+    function devBypassAuthActive() {
+      return DEV_BYPASS_AUTH;
+    }
+
+    function canAccessRecords() {
+      if (devBypassAuthActive()) return true;
+      if (!supabaseClient) return true;
+      return isOwnerSignedIn();
+    }
+
+    function remoteWritesEnabled() {
+      return Boolean(supabaseClient && ALLOW_REMOTE_WRITES && isOwnerSignedIn());
+    }
+
+    function accessModeLabel() {
+      if (devBypassAuthActive()) return "localStorage (dev bypass)";
+      if (remoteWritesEnabled()) return "Supabase (cursor_records)";
+      if (supabaseClient) return "Supabase 연결 · 로그인 필요";
+      return "localStorage fallback";
+    }
+
+    function authRedirectUrl() {
+      const base = CONFIG.siteUrl || window.location.origin + window.location.pathname;
+      return base.replace(/\/$/, "") + "/";
+    }
+
+    function icon(name, cls = "") {
+      return `<span class="material-symbols-outlined ${cls}">${name}</span>`;
+    }
+
+    function escapeHtml(value) {
+      return String(value ?? "")
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;");
+    }
+
+    function uuid() {
+      return crypto.randomUUID ? crypto.randomUUID() : `local-${Date.now()}-${Math.random().toString(16).slice(2)}`;
+    }
+
+    function fromSupabaseRecord(row) {
+      return {
+        id: row.id,
+        userId: row.user_id,
+        recordDate: row.record_date,
+        recordType: row.record_type,
+        payload: row.payload || {},
+        createdAt: row.created_at,
+        updatedAt: row.updated_at,
+        source: "supabase"
+      };
+    }
+
+    function toSupabaseRecord(record) {
+      return {
+        user_id: authState.user.id,
+        record_date: record.recordDate,
+        record_type: record.recordType,
+        payload: record.payload || {}
+      };
+    }
+
+    function loadLocalRecords() {
+      try {
+        records = JSON.parse(localStorage.getItem(LOCAL_RECORDS_KEY) || "[]");
+      } catch {
+        records = [];
+      }
+    }
+
+    function saveLocalRecords() {
+      localStorage.setItem(LOCAL_RECORDS_KEY, JSON.stringify(records));
+    }
+
+    async function loadSupabaseRecords() {
+      const { data, error } = await supabaseClient.from(TABLE_NAME).select("*").order("record_date", { ascending: false }).order("created_at", { ascending: false });
+      if (error) {
+        console.warn("Supabase load failed; using localStorage fallback.", error);
+        loadLocalRecords();
+        return;
+      }
+      records = (data || []).map(fromSupabaseRecord);
+    }
+
+    async function loadData() {
+      if (remoteWritesEnabled()) {
+        try {
+          await loadSupabaseRecords();
+        } catch (error) {
+          console.warn("Supabase unavailable; using localStorage fallback.", error);
+          loadLocalRecords();
+        }
+      } else if (!supabaseClient || devBypassAuthActive()) {
+        loadLocalRecords();
+      } else {
+        records = [];
+      }
+      rebuildIndexes();
+    }
+
+    function rebuildIndexes() {
+      recordsByDate = {};
+      records.forEach(record => {
+        if (!recordsByDate[record.recordDate]) recordsByDate[record.recordDate] = [];
+        recordsByDate[record.recordDate].push(record);
+      });
+      Object.values(recordsByDate).forEach(list => {
+        list.sort((a, b) => (b.createdAt || "").localeCompare(a.createdAt || ""));
+      });
+    }
+
+    function recordsForDate(dateValue) {
+      return recordsByDate[dateValue] || [];
+    }
+
+    function findRecord(id) {
+      return records.find(record => String(record.id) === String(id));
+    }
+
+    function loginWallHTML(message = "기록을 보려면 Google 로그인이 필요합니다.") {
+      return `
+        <div class="login-wall">
+          ${icon("lock", "text-primary mb-3 text-[40px]")}
+          <h3 class="text-lg font-semibold">${escapeHtml(message)}</h3>
+          <p class="mt-2 text-sm text-[var(--app-muted)]">허용된 계정(${escapeHtml(OWNER_EMAIL)})으로 로그인해 주세요.</p>
+          <button class="btn-primary mt-5 px-6 py-3" type="button" id="loginWallBtn">Google 로그인</button>
+        </div>
+      `;
+    }
+
+    function recordSummary(record) {
+      const p = record.payload || {};
+      switch (record.recordType) {
+        case "exercise":
+          return [p.exerciseType, p.duration ? `${p.duration}분` : "", p.intensity ? `강도 ${p.intensity}` : ""].filter(Boolean).join(" · ") || "운동 기록";
+        case "meal":
+          return p.foodType || p.memo || "식사 기록";
+        case "alcohol":
+          return p.drank === false || p.drank === "false" ? "음주 없음" : [p.liquorType, p.amount].filter(Boolean).join(" · ") || "음주 기록";
+        case "mood":
+          return `우울감 ${p.level || "-"}단계${p.memo ? ` · ${p.memo}` : ""}`;
+        case "reading":
+          return [`${p.pagesToday || 0}p`, p.minutesToday ? `${p.minutesToday}분` : ""].filter(Boolean).join(" · ") || "독서 기록";
+        default:
+          return "기록";
+      }
+    }
+
+    function recordCardHTML(record) {
+      const type = RECORD_TYPES[record.recordType] || { label: record.recordType, icon: "note", color: "#a0785a" };
+      return `
+        <button type="button" class="app-list-card flex w-full items-start gap-3 p-4 text-left" data-record-id="${escapeHtml(record.id)}">
+          <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl" style="background:${type.color}22;color:${type.color}">
+            ${icon(type.icon, "text-[20px]")}
+          </div>
+          <div class="min-w-0 flex-1">
+            <div class="flex items-center gap-2">
+              <span class="text-sm font-semibold">${escapeHtml(type.label)}</span>
+              <span class="text-xs text-[var(--app-muted)]">${escapeHtml(record.recordDate)}</span>
+            </div>
+            <p class="mt-1 truncate text-sm text-[#424245]">${escapeHtml(recordSummary(record))}</p>
+          </div>
+          ${icon("chevron_right", "text-[18px] text-[var(--app-muted)]")}
+        </button>
+      `;
+    }
+
+    function addMonths(monthValue, delta) {
+      const [year, month] = monthValue.split("-").map(Number);
+      const date = new Date(year, month - 1 + delta, 1);
+      return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`;
+    }
+
+    function daysInMonth(monthValue) {
+      const [year, month] = monthValue.split("-").map(Number);
+      return new Date(year, month, 0).getDate();
+    }
+
+    function firstDayOffset(monthValue) {
+      return new Date(`${monthValue}-01T00:00:00`).getDay();
+    }
+
+    function formatMonthTitle(monthValue) {
+      const [year, month] = monthValue.split("-").map(Number);
+      return new Date(year, month - 1, 1).toLocaleDateString("ko-KR", { year: "numeric", month: "long" });
+    }
+
+    function formatDateTitle(dateValue) {
+      return new Date(`${dateValue}T00:00:00`).toLocaleDateString("ko-KR", { weekday: "long", month: "long", day: "numeric" });
+    }
+
+    function renderCalendar() {
+      const totalDays = daysInMonth(state.currentMonth);
+      const offset = firstDayOffset(state.currentMonth);
+      const [year, month] = state.currentMonth.split("-").map(Number);
+      const cells = [];
+
+      for (let i = 0; i < offset; i += 1) {
+        const day = daysInMonth(addMonths(state.currentMonth, -1)) - offset + i + 1;
+        const dateValue = `${addMonths(state.currentMonth, -1)}-${String(day).padStart(2, "0")}`;
+        cells.push(calendarDayHTML(dateValue, day, true));
+      }
+
+      for (let day = 1; day <= totalDays; day += 1) {
+        const dateValue = `${state.currentMonth}-${String(day).padStart(2, "0")}`;
+        cells.push(calendarDayHTML(dateValue, day, false));
+      }
+
+      const trailing = (7 - (cells.length % 7)) % 7;
+      for (let day = 1; day <= trailing; day += 1) {
+        const dateValue = `${addMonths(state.currentMonth, 1)}-${String(day).padStart(2, "0")}`;
+        cells.push(calendarDayHTML(dateValue, day, true));
+      }
+
+      return `
+        <section class="app-card p-4 md:p-5">
+          <div class="mb-3 flex items-center justify-between">
+            <h3 class="text-lg font-semibold">${escapeHtml(formatMonthTitle(state.currentMonth))}</h3>
+            <div class="flex items-center gap-1.5">
+              <button type="button" class="app-icon-btn is-primary" id="calendarAddBtn" aria-label="기록 추가">${icon("add", "text-[18px]")}</button>
+              <button type="button" class="app-icon-btn" id="prevMonth" aria-label="이전 달">${icon("chevron_left", "text-[18px]")}</button>
+              <button type="button" class="app-icon-btn" id="nextMonth" aria-label="다음 달">${icon("chevron_right", "text-[18px]")}</button>
+            </div>
+          </div>
+          <div class="mb-2 grid grid-cols-7 gap-2 text-center text-xs font-medium text-[var(--app-muted)]">
+            <div>일</div><div>월</div><div>화</div><div>수</div><div>목</div><div>금</div><div>토</div>
+          </div>
+          <div class="relative">
+            <div class="grid grid-cols-7 gap-2">${cells.join("")}</div>
+          </div>
+        </section>
+      `;
+    }
+
+    function calendarDayHTML(dateValue, day, otherMonth) {
+      const dayRecords = recordsForDate(dateValue);
+      const dots = dayRecords.slice(0, 4).map(record => {
+        const type = RECORD_TYPES[record.recordType];
+        return `<span class="record-dot" style="background:${type?.color || "#a0785a"}"></span>`;
+      }).join("");
+      const classes = [
+        "calendar-day flex flex-col items-center justify-start p-1.5",
+        dateValue === todayIso ? "is-today" : "",
+        dateValue === state.selectedDate ? "is-selected" : "",
+        otherMonth ? "is-other-month" : ""
+      ].filter(Boolean).join(" ");
+      return `
+        <button type="button" class="${classes}" data-date="${dateValue}">
+          <span class="text-sm font-semibold">${day}</span>
+          <div class="mt-1 flex flex-wrap justify-center gap-0.5">${dots}</div>
+        </button>
+      `;
+    }
+
+    function renderSelectedDatePanel() {
+      const list = recordsForDate(state.selectedDate);
+      return `
+        <section id="selectedDatePanel" class="app-card p-4 md:p-5 ${state.selectedDate ? "" : "hidden"}">
+          <div class="mb-4 flex items-center justify-between">
+            <div>
+              <h3 class="text-lg font-semibold">${escapeHtml(formatDateTitle(state.selectedDate))}</h3>
+              <p class="text-sm text-[var(--app-muted)]">${list.length}개 기록</p>
+            </div>
+            <button type="button" class="text-sm font-medium text-primary" data-view-link="records">전체 보기</button>
+          </div>
+          <div class="space-y-3">
+            ${list.length ? list.map(recordCardHTML).join("") : `<div class="rounded-xl border border-dashed border-[var(--app-border)] p-8 text-center text-sm text-[var(--app-muted)]">이 날짜에 기록이 없습니다.</div>`}
+          </div>
+        </section>
+      `;
+    }
+
+    function renderDashboard() {
+      const root = document.querySelector("#dashboardContent");
+      if (!canAccessRecords()) {
+        root.innerHTML = loginWallHTML();
+        bindLoginWall();
+        return;
+      }
+
+      root.innerHTML = `
+        <div class="calendar-section-wrapper relative space-y-4">
+          ${renderCalendar()}
+          ${renderSelectedDatePanel()}
+        </div>
+      `;
+
+      requestAnimationFrame(() => {
+        const panel = document.querySelector("#selectedDatePanel");
+        if (panel) panel.classList.add("active-animate");
+      });
+
+      root.querySelector("#prevMonth")?.addEventListener("click", () => {
+        state.currentMonth = addMonths(state.currentMonth, -1);
+        renderDashboard();
+      });
+      root.querySelector("#nextMonth")?.addEventListener("click", () => {
+        state.currentMonth = addMonths(state.currentMonth, 1);
+        renderDashboard();
+      });
+      root.querySelector("#calendarAddBtn")?.addEventListener("click", () => openTypePicker(state.selectedDate));
+      root.querySelectorAll("[data-date]").forEach(button => {
+        button.addEventListener("click", () => {
+          state.selectedDate = button.dataset.date;
+          if (!state.selectedDate.startsWith(state.currentMonth)) {
+            state.currentMonth = state.selectedDate.slice(0, 7);
+          }
+          document.body.classList.add("selected-date-active");
+          renderDashboard();
+        });
+      });
+      root.querySelectorAll("[data-record-id]").forEach(button => {
+        button.addEventListener("click", () => openDetail(button.dataset.recordId, "dashboard"));
+      });
+      root.querySelector("[data-view-link='records']")?.addEventListener("click", () => switchView("records"));
+    }
+
+    function renderRecords() {
+      const root = document.querySelector("#recordsContent");
+      if (!canAccessRecords()) {
+        root.innerHTML = loginWallHTML();
+        bindLoginWall();
+        return;
+      }
+
+      const grouped = {};
+      records.forEach(record => {
+        grouped[record.recordDate] = grouped[record.recordDate] || [];
+        grouped[record.recordDate].push(record);
+      });
+      const dates = Object.keys(grouped).sort((a, b) => b.localeCompare(a));
+
+      root.innerHTML = `
+        <div class="mb-4 flex items-center justify-between">
+          <p class="text-sm text-[var(--app-muted)]">총 ${records.length}개 기록</p>
+          <button class="btn-primary px-4 py-2 text-sm" type="button" id="recordsAddBtn">기록 추가</button>
+        </div>
+        <div class="space-y-5">
+          ${dates.length ? dates.map(dateValue => `
+            <section class="app-card p-4 md:p-5">
+              <h3 class="mb-3 text-base font-semibold">${escapeHtml(formatDateTitle(dateValue))}</h3>
+              <div class="space-y-3">${grouped[dateValue].map(recordCardHTML).join("")}</div>
+            </section>
+          `).join("") : `<div class="login-wall"><h3 class="text-lg font-semibold">아직 기록이 없습니다</h3><p class="mt-2 text-sm text-[var(--app-muted)]">오늘 또는 어제 활동을 기록해 보세요.</p></div>`}
+        </div>
+      `;
+
+      root.querySelector("#recordsAddBtn")?.addEventListener("click", () => openTypePicker(state.selectedDate));
+      root.querySelectorAll("[data-record-id]").forEach(button => {
+        button.addEventListener("click", () => openDetail(button.dataset.recordId, "records"));
+      });
+    }
+
+    function computeStats() {
+      const monthPrefix = state.currentMonth;
+      const monthRecords = records.filter(record => record.recordDate.startsWith(monthPrefix));
+      let exerciseMinutes = 0;
+      let readingPages = 0;
+      let readingMinutes = 0;
+      let moodSum = 0;
+      let moodCount = 0;
+      let alcoholDays = 0;
+      const alcoholDates = new Set();
+
+      monthRecords.forEach(record => {
+        const p = record.payload || {};
+        if (record.recordType === "exercise") {
+          exerciseMinutes += Number(p.duration) || 0;
+        }
+        if (record.recordType === "reading") {
+          readingPages += Number(p.pagesToday) || 0;
+          readingMinutes += Number(p.minutesToday) || 0;
+        }
+        if (record.recordType === "mood" && p.level) {
+          moodSum += Number(p.level);
+          moodCount += 1;
+        }
+        if (record.recordType === "alcohol" && p.drank !== false && p.drank !== "false") {
+          alcoholDates.add(record.recordDate);
+        }
+      });
+
+      return {
+        exerciseMinutes,
+        readingPages,
+        readingMinutes,
+        moodAverage: moodCount ? (moodSum / moodCount).toFixed(1) : "-",
+        alcoholCount: alcoholDates.size,
+        totalRecords: monthRecords.length
+      };
+    }
+
+    function renderStats() {
+      const root = document.querySelector("#statsContent");
+      if (!canAccessRecords()) {
+        root.innerHTML = loginWallHTML();
+        bindLoginWall();
+        return;
+      }
+
+      const stats = computeStats();
+      root.innerHTML = `
+        <div class="mb-4 flex items-center justify-between">
+          <p class="text-sm text-[var(--app-muted)]">${escapeHtml(formatMonthTitle(state.currentMonth))} 통계</p>
+          <div class="flex gap-1">
+            <button type="button" class="app-icon-btn" id="statsPrevMonth">${icon("chevron_left", "text-[18px]")}</button>
+            <button type="button" class="app-icon-btn" id="statsNextMonth">${icon("chevron_right", "text-[18px]")}</button>
+          </div>
+        </div>
+        <div class="grid gap-4 sm:grid-cols-2">
+          <article class="stat-card">
+            <div class="text-sm text-[var(--app-muted)]">운동 시간</div>
+            <div class="mt-2 text-3xl font-semibold">${stats.exerciseMinutes}<span class="ml-1 text-base font-medium">분</span></div>
+          </article>
+          <article class="stat-card">
+            <div class="text-sm text-[var(--app-muted)]">독서량</div>
+            <div class="mt-2 text-3xl font-semibold">${stats.readingPages}<span class="ml-1 text-base font-medium">p</span></div>
+            <div class="mt-1 text-sm text-[var(--app-muted)]">${stats.readingMinutes}분</div>
+          </article>
+          <article class="stat-card">
+            <div class="text-sm text-[var(--app-muted)]">우울감 평균</div>
+            <div class="mt-2 text-3xl font-semibold">${stats.moodAverage}<span class="ml-1 text-base font-medium">/ 5</span></div>
+          </article>
+          <article class="stat-card">
+            <div class="text-sm text-[var(--app-muted)]">음주 횟수</div>
+            <div class="mt-2 text-3xl font-semibold">${stats.alcoholCount}<span class="ml-1 text-base font-medium">일</span></div>
+          </article>
+        </div>
+        <p class="mt-4 text-sm text-[var(--app-muted)]">이번 달 기록 ${stats.totalRecords}개</p>
+      `;
+
+      root.querySelector("#statsPrevMonth")?.addEventListener("click", () => {
+        state.currentMonth = addMonths(state.currentMonth, -1);
+        renderStats();
+      });
+      root.querySelector("#statsNextMonth")?.addEventListener("click", () => {
+        state.currentMonth = addMonths(state.currentMonth, 1);
+        renderStats();
+      });
+    }
+
+    function renderProfile() {
+      const root = document.querySelector("#profileContent");
+      const signedIn = Boolean(authState.user);
+      const owner = isOwnerSignedIn();
+      const storageMode = accessModeLabel();
+      const devBypass = devBypassAuthActive();
+
+      root.innerHTML = `
+        ${devBypass ? `<article class="app-card mb-4 border border-amber-200 bg-amber-50 p-4 text-sm text-amber-950"><strong>Dev bypass 활성</strong> · 로그인 없이 UI/기록 CRUD 가능 (localStorage). 배포 전 <code>devBypassAuth: false</code>로 되돌리세요.</article>` : ""}
+        <article class="app-card p-5">
+          <div class="flex items-center gap-4">
+            <div id="profileAvatar" class="flex h-16 w-16 items-center justify-center rounded-full bg-primary text-xl font-bold text-white">${signedIn ? (authState.user.email?.[0]?.toUpperCase() || "?") : "?"}</div>
+            <div>
+              <h3 class="text-lg font-semibold">${signedIn ? escapeHtml(authState.user.email || "사용자") : devBypass ? "로그인 생략 (dev)" : "로그인되지 않음"}</h3>
+              <p class="text-sm text-[var(--app-muted)]">${devBypass && !signedIn ? "dev bypass로 기록 접근 가능" : owner ? "기록 읽기/쓰기 가능" : signedIn ? "허용되지 않은 계정" : "Google 로그인 필요"}</p>
+            </div>
+          </div>
+        </article>
+        <article class="app-card mt-4 p-5 space-y-3 text-sm">
+          <div class="flex justify-between gap-4"><span class="text-[var(--app-muted)]">앱 이름</span><span>오늘의 기록</span></div>
+          <div class="flex justify-between gap-4"><span class="text-[var(--app-muted)]">허용 이메일</span><span>${escapeHtml(OWNER_EMAIL)}</span></div>
+          <div class="flex justify-between gap-4"><span class="text-[var(--app-muted)]">저장소</span><span>${escapeHtml(storageMode)}</span></div>
+          <div class="flex justify-between gap-4"><span class="text-[var(--app-muted)]">localStorage key</span><span>${LOCAL_RECORDS_KEY}</span></div>
+          <div class="flex justify-between gap-4"><span class="text-[var(--app-muted)]">devBypassAuth</span><span>${devBypass ? "true" : "false"}</span></div>
+        </article>
+        <div class="mt-4 flex gap-2">
+          <button class="btn-primary px-5 py-3" type="button" id="profileAuthBtn">${signedIn ? "로그아웃" : "Google 로그인"}</button>
+          ${(!supabaseClient || devBypass) ? `<button class="btn-outline px-5 py-3" type="button" id="seedDemoBtn">데모 데이터 추가</button>` : ""}
+        </div>
+      `;
+
+      root.querySelector("#profileAuthBtn")?.addEventListener("click", handleAuthButton);
+      root.querySelector("#seedDemoBtn")?.addEventListener("click", seedDemoData);
+    }
+
+    function detailField(label, value) {
+      if (value === undefined || value === null || value === "") return "";
+      return `<div class="detail-meta-card p-3"><div class="text-xs text-[var(--app-muted)]">${escapeHtml(label)}</div><div class="mt-1 font-medium">${escapeHtml(value)}</div></div>`;
+    }
+
+    function renderDetail(record) {
+      const type = RECORD_TYPES[record.recordType] || { label: record.recordType, icon: "note", color: "#a0785a" };
+      const p = record.payload || {};
+      let fields = "";
+
+      if (record.recordType === "exercise") {
+        fields = [detailField("몸무게", p.weight ? `${p.weight}kg` : ""), detailField("운동시간", p.duration ? `${p.duration}분` : ""), detailField("강도", p.intensity), detailField("운동 종류", p.exerciseType)].join("");
+      } else if (record.recordType === "meal") {
+        fields = [detailField("음식 종류", p.foodType), detailField("메모", p.memo)].join("");
+      } else if (record.recordType === "alcohol") {
+        fields = [detailField("음주 여부", p.drank === false || p.drank === "false" ? "아니오" : "예"), detailField("주종", p.liquorType), detailField("마신 양", p.amount), detailField("메모", p.memo)].join("");
+      } else if (record.recordType === "mood") {
+        fields = [detailField("우울감", `${p.level || "-"} / 5`), detailField("메모", p.memo)].join("");
+      } else if (record.recordType === "reading") {
+        fields = [detailField("오늘 읽은 페이지", p.pagesToday), detailField("누적 페이지", p.pagesTotal), detailField("오늘 독서 시간", p.minutesToday ? `${p.minutesToday}분` : ""), detailField("누적 독서 시간", p.minutesTotal ? `${p.minutesTotal}분` : "")].join("");
+      }
+
+      document.querySelector("#detailContent").innerHTML = `
+        <article class="app-card p-5">
+          <div class="mb-4 flex items-center gap-3">
+            <div class="flex h-12 w-12 items-center justify-center rounded-2xl" style="background:${type.color}22;color:${type.color}">${icon(type.icon)}</div>
+            <div>
+              <h3 class="text-xl font-semibold">${escapeHtml(type.label)}</h3>
+              <p class="text-sm text-[var(--app-muted)]">${escapeHtml(formatDateTitle(record.recordDate))}</p>
+            </div>
+          </div>
+          <div class="grid gap-3 sm:grid-cols-2">${fields || `<p class="text-sm text-[var(--app-muted)]">세부 정보 없음</p>`}</div>
+        </article>
+        <div class="mt-4 flex gap-2">
+          <button class="btn-primary flex-1 py-3" type="button" id="editRecordBtn">수정</button>
+          <button class="btn-outline flex-1 py-3 text-red-600" type="button" id="deleteRecordBtn">삭제</button>
+        </div>
+      `;
+
+      document.querySelector("#editRecordBtn")?.addEventListener("click", () => openRecordForm(record.recordType, record));
+      document.querySelector("#deleteRecordBtn")?.addEventListener("click", () => deleteRecord(record.id));
+    }
+
+    function openDetail(id, returnTo = "records") {
+      const record = findRecord(id);
+      if (!record) return;
+      state.selectedRecordId = id;
+      state.detailReturnTo = returnTo;
+      renderDetail(record);
+      switchView("detail");
+    }
+
+    function returnFromDetail() {
+      switchView(state.detailReturnTo || "records");
+    }
+
+    function openTypePicker(dateValue = state.selectedDate) {
+      if (!canAccessRecords()) {
+        alert("기록을 추가하려면 로그인이 필요합니다.");
+        return;
+      }
+      state.pendingDate = dateValue || todayIso;
+      const grid = document.querySelector("#typePickerGrid");
+      grid.innerHTML = Object.entries(RECORD_TYPES).map(([key, type]) => `
+        <button type="button" class="type-chip" data-record-type="${key}">
+          <div class="flex items-center gap-3">
+            <div class="flex h-10 w-10 items-center justify-center rounded-xl" style="background:${type.color}22;color:${type.color}">${icon(type.icon, "text-[20px]")}</div>
+            <div>
+              <div class="font-semibold">${escapeHtml(type.label)}</div>
+              <div class="text-xs text-[var(--app-muted)]">기록 추가</div>
+            </div>
+          </div>
+        </button>
+      `).join("");
+      grid.querySelectorAll("[data-record-type]").forEach(button => {
+        button.addEventListener("click", () => {
+          closeSheet("typePickerSheet");
+          openRecordForm(button.dataset.recordType);
+        });
+      });
+      openSheet("typePickerSheet");
+    }
+
+    function formFieldsHTML(type, payload = {}) {
+      const p = payload;
+      if (type === "exercise") {
+        return `
+          ${field("weight", "몸무게 (kg)", "number", p.weight, { step: "0.1" })}
+          ${field("duration", "운동시간 (분)", "number", p.duration)}
+          ${selectField("intensity", "강도", ["가볍게", "보통", "강하게"], p.intensity)}
+          ${field("exerciseType", "운동 종류", "text", p.exerciseType, { placeholder: "러닝, 헬스, 테니스..." })}
+        `;
+      }
+      if (type === "meal") {
+        return `${field("foodType", "음식 종류", "text", p.foodType)}${textarea("memo", "메모", p.memo)}`;
+      }
+      if (type === "alcohol") {
+        return `
+          ${selectField("drank", "음주 여부", [{ value: "true", label: "예" }, { value: "false", label: "아니오" }], String(p.drank ?? "false"))}
+          ${field("liquorType", "주종", "text", p.liquorType)}
+          ${field("amount", "마신 양", "text", p.amount, { placeholder: "1잔, 500ml..." })}
+          ${textarea("memo", "메모", p.memo)}
+        `;
+      }
+      if (type === "mood") {
+        return `${selectField("level", "우울감 (1~5)", ["1", "2", "3", "4", "5"], String(p.level || "3"))}${textarea("memo", "메모", p.memo)}`;
+      }
+      if (type === "reading") {
+        return `
+          ${field("pagesToday", "오늘 읽은 페이지", "number", p.pagesToday)}
+          ${field("pagesTotal", "누적 페이지", "number", p.pagesTotal)}
+          ${field("minutesToday", "오늘 독서 시간 (분)", "number", p.minutesToday)}
+          ${field("minutesTotal", "누적 독서 시간 (분)", "number", p.minutesTotal)}
+        `;
+      }
+      return "";
+    }
+
+    function field(name, label, type, value, attrs = {}) {
+      const extra = Object.entries(attrs).map(([key, val]) => `${key}="${escapeHtml(val)}"`).join(" ");
+      return `<label class="block"><span class="mb-1 block text-sm font-medium text-[var(--app-muted)]">${escapeHtml(label)}</span><input class="w-full" type="${type}" name="${name}" value="${escapeHtml(value ?? "")}" ${extra}></label>`;
+    }
+
+    function textarea(name, label, value) {
+      return `<label class="block"><span class="mb-1 block text-sm font-medium text-[var(--app-muted)]">${escapeHtml(label)}</span><textarea class="w-full" name="${name}" rows="3">${escapeHtml(value ?? "")}</textarea></label>`;
+    }
+
+    function selectField(name, label, options, value) {
+      const opts = options.map(option => {
+        if (typeof option === "string") {
+          return `<option value="${escapeHtml(option)}" ${option === value ? "selected" : ""}>${escapeHtml(option)}</option>`;
+        }
+        return `<option value="${escapeHtml(option.value)}" ${option.value === value ? "selected" : ""}>${escapeHtml(option.label)}</option>`;
+      }).join("");
+      return `<label class="block"><span class="mb-1 block text-sm font-medium text-[var(--app-muted)]">${escapeHtml(label)}</span><select class="w-full" name="${name}">${opts}</select></label>`;
+    }
+
+    function openRecordForm(type, record = null) {
+      const form = document.querySelector("#recordForm");
+      form.reset();
+      form.querySelector("[name=id]").value = record?.id || "";
+      form.querySelector("[name=recordType]").value = type;
+      form.querySelector("[name=recordDate]").value = record?.recordDate || state.pendingDate || state.selectedDate || todayIso;
+      document.querySelector("#recordFormTitle").textContent = record ? `${RECORD_TYPES[type].label} 수정` : `${RECORD_TYPES[type].label} 추가`;
+      document.querySelector("#recordFormFields").innerHTML = formFieldsHTML(type, record?.payload || {});
+      openSheet("recordFormSheet");
+    }
+
+    function payloadFromForm(form, type) {
+      const data = new FormData(form);
+      const raw = Object.fromEntries(data.entries());
+      delete raw.id;
+      delete raw.recordType;
+      delete raw.recordDate;
+
+      if (type === "exercise") {
+        return {
+          weight: raw.weight || "",
+          duration: raw.duration || "",
+          intensity: raw.intensity || "",
+          exerciseType: raw.exerciseType || ""
+        };
+      }
+      if (type === "meal") {
+        return { foodType: raw.foodType || "", memo: raw.memo || "" };
+      }
+      if (type === "alcohol") {
+        return {
+          drank: raw.drank === "true",
+          liquorType: raw.liquorType || "",
+          amount: raw.amount || "",
+          memo: raw.memo || ""
+        };
+      }
+      if (type === "mood") {
+        return { level: raw.level || "", memo: raw.memo || "" };
+      }
+      if (type === "reading") {
+        return {
+          pagesToday: raw.pagesToday || "",
+          pagesTotal: raw.pagesTotal || "",
+          minutesToday: raw.minutesToday || "",
+          minutesTotal: raw.minutesTotal || ""
+        };
+      }
+      return raw;
+    }
+
+    async function saveRecordFromForm(form) {
+      const id = form.querySelector("[name=id]").value;
+      const recordType = form.querySelector("[name=recordType]").value;
+      const recordDate = form.querySelector("[name=recordDate]").value;
+      const payload = payloadFromForm(form, recordType);
+      const record = {
+        id: id || uuid(),
+        recordDate,
+        recordType,
+        payload,
+        createdAt: id ? findRecord(id)?.createdAt : new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
+        source: remoteWritesEnabled() ? "supabase" : "local"
+      };
+
+      if (remoteWritesEnabled()) {
+        try {
+          if (id) {
+            const { error } = await supabaseClient.from(TABLE_NAME).update({
+              record_date: recordDate,
+              record_type: recordType,
+              payload
+            }).eq("id", id);
+            if (error) throw error;
+          } else {
+            const { data, error } = await supabaseClient.from(TABLE_NAME).insert(toSupabaseRecord(record)).select("*").single();
+            if (error) throw error;
+            record.id = data.id;
+            record.createdAt = data.created_at;
+            record.updatedAt = data.updated_at;
+          }
+        } catch (error) {
+          console.warn("Supabase save failed; saving to localStorage fallback.", error);
+          record.source = "local";
+          if (id) {
+            const index = records.findIndex(item => String(item.id) === String(id));
+            if (index >= 0) records[index] = { ...records[index], ...record };
+          } else {
+            records.unshift(record);
+          }
+          saveLocalRecords();
+        }
+      } else {
+        if (id) {
+          const index = records.findIndex(item => String(item.id) === String(id));
+          if (index >= 0) records[index] = { ...records[index], ...record };
+        } else {
+          records.unshift(record);
+        }
+        saveLocalRecords();
+      }
+
+      await loadData();
+      closeSheet("recordFormSheet");
+      state.selectedDate = recordDate;
+      refreshAllViews();
+      if (!id) openDetail(record.id, "records");
+    }
+
+    async function deleteRecord(id) {
+      if (!confirm("이 기록을 삭제할까요?")) return;
+      if (remoteWritesEnabled()) {
+        try {
+          const { error } = await supabaseClient.from(TABLE_NAME).delete().eq("id", id);
+          if (error) throw error;
+        } catch (error) {
+          console.warn("Supabase delete failed; deleting from localStorage fallback.", error);
+          records = records.filter(record => String(record.id) !== String(id));
+          saveLocalRecords();
+        }
+      } else {
+        records = records.filter(record => String(record.id) !== String(id));
+        saveLocalRecords();
+      }
+      await loadData();
+      returnFromDetail();
+    }
+
+    function seedDemoData() {
+      const yesterday = new Date(`${todayIso}T00:00:00`);
+      yesterday.setDate(yesterday.getDate() - 1);
+      const yesterdayIso = yesterday.toISOString().slice(0, 10);
+      records = [
+        { id: uuid(), recordDate: todayIso, recordType: "exercise", payload: { weight: "72", duration: "45", intensity: "보통", exerciseType: "러닝" }, createdAt: new Date().toISOString(), source: "local" },
+        { id: uuid(), recordDate: todayIso, recordType: "meal", payload: { foodType: "샐러드", memo: "점심 가볍게" }, createdAt: new Date().toISOString(), source: "local" },
+        { id: uuid(), recordDate: yesterdayIso, recordType: "reading", payload: { pagesToday: "32", pagesTotal: "180", minutesToday: "40", minutesTotal: "320" }, createdAt: new Date().toISOString(), source: "local" },
+        { id: uuid(), recordDate: yesterdayIso, recordType: "mood", payload: { level: "2", memo: "괜찮은 하루" }, createdAt: new Date().toISOString(), source: "local" }
+      ];
+      saveLocalRecords();
+      rebuildIndexes();
+      refreshAllViews();
+    }
+
+    function openSheet(id) {
+      document.querySelector(`#${id}`)?.classList.add("active");
+    }
+
+    function closeSheet(id) {
+      document.querySelector(`#${id}`)?.classList.remove("active");
+    }
+
+    function closeAllSheets() {
+      document.querySelectorAll(".sheet-overlay.active").forEach(el => el.classList.remove("active"));
+    }
+
+    function syncNavigation(view) {
+      document.querySelectorAll("[data-view]").forEach(button => {
+        button.classList.toggle("active", button.dataset.view === view);
+      });
+      const indicator = document.querySelector("#navIndicator");
+      const active = document.querySelector(`#sideNav [data-view="${view}"]`);
+      if (indicator && active) {
+        indicator.style.top = `${active.offsetTop}px`;
+      }
+    }
+
+    function switchView(view) {
+      if (view !== "dashboard") {
+        document.body.classList.remove("selected-date-active");
+      }
+      if (view !== "detail") state.detailReturnTo = "records";
+      syncNavigation(view === "detail" ? state.detailReturnTo : view);
+      document.querySelectorAll(".view").forEach(el => {
+        const active = el.id === view;
+        el.classList.toggle("active", active);
+        el.style.display = active ? "block" : "none";
+        if (active) requestAnimationFrame(() => el.classList.add("active-animate"));
+        else el.classList.remove("active-animate");
+      });
+      if (view === "dashboard") renderDashboard();
+      if (view === "records") renderRecords();
+      if (view === "stats") renderStats();
+      if (view === "profile") renderProfile();
+      if (view === "detail" && state.selectedRecordId) {
+        const record = findRecord(state.selectedRecordId);
+        if (record) renderDetail(record);
+      }
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function refreshAllViews() {
+      const active = document.querySelector(".view.active")?.id;
+      renderDashboard();
+      if (active === "records") renderRecords();
+      if (active === "stats") renderStats();
+      if (active === "profile") renderProfile();
+    }
+
+    function renderAuthStatus() {
+      const button = document.querySelector("#authButton");
+      const label = document.querySelector("[data-auth-label]");
+      const authIcon = document.querySelector("[data-auth-icon]");
+      const avatar = document.querySelector("#headerAvatar");
+      const signedIn = Boolean(authState.user);
+
+      if (label) label.textContent = signedIn ? "로그아웃" : "로그인";
+      if (authIcon) authIcon.textContent = signedIn ? "logout" : "login";
+      button?.classList.toggle("is-signed-in", signedIn);
+
+      if (avatar) {
+        if (signedIn) {
+          avatar.textContent = (authState.user.email?.[0] || "?").toUpperCase();
+          avatar.classList.remove("hidden");
+          avatar.classList.add("flex");
+        } else {
+          avatar.classList.add("hidden");
+          avatar.classList.remove("flex");
+        }
+      }
+    }
+
+    async function initAuth() {
+      if (!supabaseClient?.auth) {
+        authState.initialized = true;
+        renderAuthStatus();
+        return;
+      }
+
+      const { data, error } = await supabaseClient.auth.getSession();
+      if (error) console.warn("Auth session load failed", error);
+      authState.session = data?.session || null;
+      authState.user = authState.session?.user || null;
+      authState.initialized = true;
+      renderAuthStatus();
+
+      supabaseClient.auth.onAuthStateChange(async () => {
+        const { data: sessionData } = await supabaseClient.auth.getSession();
+        authState.session = sessionData?.session || null;
+        authState.user = authState.session?.user || null;
+        renderAuthStatus();
+        await loadData();
+        refreshAllViews();
+      });
+    }
+
+    async function handleAuthButton() {
+      if (!supabaseClient?.auth) {
+        alert("Supabase가 설정되지 않았습니다. localStorage fallback 모드입니다.");
+        return;
+      }
+      if (authState.user) {
+        const { error } = await supabaseClient.auth.signOut({ scope: "local" });
+        if (error) throw error;
+        authState.session = null;
+        authState.user = null;
+        renderAuthStatus();
+        records = [];
+        rebuildIndexes();
+        refreshAllViews();
+        return;
+      }
+      const { error } = await supabaseClient.auth.signInWithOAuth({
+        provider: "google",
+        options: { redirectTo: authRedirectUrl() }
+      });
+      if (error) throw error;
+    }
+
+    function bindLoginWall() {
+      document.querySelector("#loginWallBtn")?.addEventListener("click", handleAuthButton);
+    }
+
+    async function initApp() {
+      await initAuth();
+      await loadData();
+      renderDashboard();
+      renderProfile();
+      syncDevBypassBanner();
+      if ("serviceWorker" in navigator) {
+        navigator.serviceWorker.register("./sw.js").catch(() => {});
+      }
+    }
+
+    function syncDevBypassBanner() {
+      const banner = document.querySelector("#devBypassBanner");
+      if (!banner) return;
+      banner.classList.toggle("hidden", !devBypassAuthActive());
+      document.body.classList.toggle("dev-bypass-active", devBypassAuthActive());
+    }
+
+    document.querySelector("#authButton")?.addEventListener("click", handleAuthButton);
+    document.querySelector("#sideAddBtn")?.addEventListener("click", () => openTypePicker());
+    document.querySelector("#detailBackBtn")?.addEventListener("click", returnFromDetail);
+    document.querySelectorAll("[data-view]").forEach(button => {
+      button.addEventListener("click", () => switchView(button.dataset.view));
+    });
+    document.querySelectorAll("[data-close-sheet]").forEach(button => {
+      button.addEventListener("click", closeAllSheets);
+    });
+    document.querySelectorAll(".sheet-overlay").forEach(overlay => {
+      overlay.addEventListener("click", event => {
+        if (event.target === overlay) closeAllSheets();
+      });
+    });
+    document.querySelector("#recordForm")?.addEventListener("submit", async event => {
+      event.preventDefault();
+      try {
+        await saveRecordFromForm(event.currentTarget);
+      } catch (error) {
+        console.error(error);
+        alert(error.message || "저장에 실패했습니다.");
+      }
+    });
+    document.querySelectorAll(".brand-home").forEach(button => {
+      button.addEventListener("click", () => {
+        state.selectedDate = todayIso;
+        switchView("dashboard");
+      });
+    });
+
+    initApp();
+  </script>
+</body>
+</html>
